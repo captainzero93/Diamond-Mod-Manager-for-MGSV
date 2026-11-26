@@ -25,10 +25,6 @@ Logs are in `MGS_TPP\D-Mod\logs`. Send the one from the day it went wrong.
 
 Coming from a D-Mod test build: it's the same manager renamed. Copy your `Mods` and `Presets` folders next to `DMM.exe` and delete the old one.
 
-## Building
-
-`BUILD_DMM.cmd` with the .NET 10 SDK. Output goes to `verified-vNNN\DMM`.
-
 ## Credits
 
 SnakeBite and MakeBite by Topher Sheridan, kept going by TinManTex and kapuragu. GzsTool by Atvaark. CityHash by Google. Inter and Atkinson Hyperlegible Next fonts.
