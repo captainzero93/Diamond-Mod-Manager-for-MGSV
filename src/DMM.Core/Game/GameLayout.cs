@@ -1,5 +1,7 @@
 // MGSV TPP install folder layout and archive constants
+using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Reflection.PortableExecutable;
 
 namespace DMM.Core.Game;
 
@@ -81,8 +83,38 @@ public sealed class GameLayout
 
     public Version GameVersion()
     {
+        if (!OperatingSystem.IsWindows())
+            return FixedProductVersion(Exe);
         FileVersionInfo info = FileVersionInfo.GetVersionInfo(Exe);
         return info.ProductVersion != null && Version.TryParse(info.ProductVersion, out Version? version) ? version : new Version(0, 0, 0, 0);
+    }
+
+    /// <summary>
+    /// Product version from the exe's VS_FIXEDFILEINFO. Off Windows, FileVersionInfo only reads .NET assemblies, so the
+    /// game's version would always come out as 0.0.0.0.
+    /// </summary>
+    private static Version FixedProductVersion(string exe)
+    {
+        var unknown = new Version(0, 0, 0, 0);
+        try
+        {
+            using var pe = new PEReader(File.OpenRead(exe));
+            if (pe.PEHeaders.PEHeader?.ResourceTableDirectory is not { Size: > 0 } directory)
+                return unknown;
+            // found through the directory, as the section holding it is not always called .rsrc
+            PEMemoryBlock block = pe.GetSectionData(directory.RelativeVirtualAddress);
+            ReadOnlySpan<byte> resources = block.GetContent(0, Math.Min(block.Length, directory.Size)).AsSpan();
+            int start = resources.IndexOf((ReadOnlySpan<byte>)[0xBD, 0x04, 0xEF, 0xFE]); // VS_FIXEDFILEINFO signature
+            if (start < 0 || resources.Length - start < 24)
+                return unknown;
+            uint high = BinaryPrimitives.ReadUInt32LittleEndian(resources[(start + 16)..]);
+            uint low = BinaryPrimitives.ReadUInt32LittleEndian(resources[(start + 20)..]);
+            return new Version((int)(high >> 16), (int)(high & 0xFFFF), (int)(low >> 16), (int)(low & 0xFFFF));
+        }
+        catch (BadImageFormatException)
+        {
+            return unknown;
+        }
     }
 
     /// <summary>SnakeBite SettingsManager.IsUpToDate: same version, or 0.0.0.0, 1.0.15.2, 1.0.15.3.</summary>
@@ -91,7 +123,8 @@ public sealed class GameLayout
 
     public static bool IsGameRunning()
     {
-        Process[] found = Process.GetProcessesByName("mgsvtpp");
+        // under Wine or Proton the Linux process name keeps the .exe
+        Process[] found = [.. Process.GetProcessesByName("mgsvtpp"), .. OperatingSystem.IsWindows() ? [] : Process.GetProcessesByName("mgsvtpp.exe")];
         foreach (Process process in found)
             process.Dispose();
         return found.Length > 0;
