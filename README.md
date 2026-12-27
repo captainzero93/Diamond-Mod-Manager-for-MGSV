@@ -15,6 +15,20 @@ Fresh game files are best. If SnakeBite has been used on the game, DMM offers to
 
 When two mods change the same file, the lower one in the load order wins.
 
+## Linux
+
+The window needs Windows, but `dmm-cli` runs natively with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), without Wine:
+
+```
+dotnet build src/DMM.Cli -c Release
+dmm=src/DMM.Cli/bin/Release/net10.0/dmm-cli
+$dmm /path/to/MGS_TPP setup
+$dmm /path/to/MGS_TPP add Mod.mgsv
+$dmm /path/to/MGS_TPP apply
+```
+
+Run it without arguments for the other commands. Leave added `.mgsv` files where they are, as DMM reads from them.
+
 ## Uninstalling
 
 Settings > Restore game to retail. Then delete the DMM folder and `MGS_TPP\D-Mod`.

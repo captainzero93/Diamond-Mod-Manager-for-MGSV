@@ -159,7 +159,8 @@ public static class Setup
         long retail = new FileInfo(layout.ZeroPath).Length + new FileInfo(layout.OnePath).Length + new FileInfo(layout.Chunk0Path).Length;
         long needed = new FileInfo(layout.ZeroPath).Length * 2 + new FileInfo(layout.OnePath).Length * 2 + new FileInfo(layout.Chunk0Path).Length + (256L << 20)
             + (keepRetailCopies ? retail - RetailCopies.Size(layout) : 0);
-        string? root = Path.GetPathRoot(layout.GameDir);
+        // off Windows every path has the root /, which is often not the drive the game is on; DriveInfo takes any folder there
+        string? root = OperatingSystem.IsWindows() ? Path.GetPathRoot(layout.GameDir) : layout.GameDir;
         if (string.IsNullOrEmpty(root))
             return;
         var drive = new DriveInfo(root);
